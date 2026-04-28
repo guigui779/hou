@@ -1,0 +1,7 @@
+node_modules/
+*.json.bak
+admin.json
+lines.json
+invites.json
+settings.json
+.env

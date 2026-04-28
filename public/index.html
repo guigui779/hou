@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>视频会议管理后台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#222;min-height:100vh}
+
+/* Login */
+#login-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#1a237e 0%,#0d47a1 100%);display:flex;align-items:center;justify-content:center;z-index:1000}
+.login-card{background:#fff;border-radius:12px;padding:40px 48px;width:360px;box-shadow:0 8px 32px rgba(0,0,0,.25);text-align:center}
+.login-card h1{font-size:22px;color:#1a237e;margin-bottom:8px}
+.login-card p{color:#666;font-size:14px;margin-bottom:28px}
+.login-card input{width:100%;padding:10px 14px;border:1px solid #ccc;border-radius:6px;font-size:15px;margin-bottom:14px;outline:none;transition:border-color .2s}
+.login-card input:focus{border-color:#1a237e}
+.login-card button{width:100%;padding:11px;background:#1a237e;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer;transition:background .2s}
+.login-card button:hover{background:#283593}
+.login-error{color:#c62828;font-size:13px;margin-top:10px;min-height:20px}
+
+/* Header */
+header{background:#1a237e;color:#fff;padding:0 28px;height:56px;display:flex;align-items:center;gap:16px}
+header h1{font-size:18px;flex:1}
+header .user-info{font-size:13px;opacity:.8}
+header button{padding:6px 14px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:4px;cursor:pointer;font-size:13px}
+header button:hover{background:rgba(255,255,255,.25)}
+
+/* Tabs */
+.tabs{background:#fff;border-bottom:1px solid #e0e0e0;padding:0 28px;display:flex;gap:0}
+.tab{padding:14px 22px;cursor:pointer;font-size:14px;color:#666;border-bottom:3px solid transparent;transition:all .2s;user-select:none}
+.tab:hover{color:#1a237e}
+.tab.active{color:#1a237e;border-bottom-color:#1a237e;font-weight:600}
+
+/* Main */
+main{padding:28px;max-width:1100px;margin:0 auto}
+.panel{display:none}
+.panel.active{display:block}
+
+/* Cards */
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:20px}
+.card-header{padding:18px 22px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:12px}
+.card-header h2{font-size:16px;font-weight:600;flex:1}
+.card-body{padding:20px 22px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:none;border-radius:6px;font-size:13px;cursor:pointer;transition:all .2s;font-weight:500}
+.btn-primary{background:#1a237e;color:#fff}.btn-primary:hover{background:#283593}
+.btn-success{background:#2e7d32;color:#fff}.btn-success:hover{background:#388e3c}
+.btn-danger{background:#c62828;color:#fff}.btn-danger:hover{background:#d32f2f}
+.btn-secondary{background:#f5f5f5;color:#444;border:1px solid #ddd}.btn-secondary:hover{background:#e8e8e8}
+.btn-sm{padding:5px 11px;font-size:12px}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f8f9fa;padding:10px 14px;text-align:left;font-weight:600;color:#555;border-bottom:2px solid #e8e8e8;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tr:hover td{background:#fafafa}
+.empty-row td{text-align:center;color:#999;padding:28px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+.badge-green{background:#e8f5e9;color:#2e7d32}
+.badge-red{background:#ffebee;color:#c62828}
+.badge-orange{background:#fff3e0;color:#e65100}
+.badge-gray{background:#f5f5f5;color:#777}
+.badge-blue{background:#e3f2fd;color:#1565c0}
+
+/* Forms */
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:500;margin-bottom:5px;color:#444}
+.form-group input,.form-group select{width:100%;padding:9px 12px;border:1px solid #ccc;border-radius:6px;font-size:14px;outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:#1a237e}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-hint{font-size:11px;color:#888;margin-top:4px}
+
+/* Toggle */
+.toggle-wrap{display:flex;align-items:center;gap:12px}
+.toggle{position:relative;width:44px;height:24px;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#ccc;border-radius:24px;transition:.3s}
+.slider:before{content:'';position:absolute;height:18px;width:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
+.toggle input:checked+.slider{background:#1a237e}
+.toggle input:checked+.slider:before{transform:translateX(20px)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:500;backdrop-filter:blur(2px)}
+.modal{background:#fff;border-radius:12px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.modal-header{padding:18px 24px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center}
+.modal-header h3{flex:1;font-size:16px}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:#999;padding:0 4px}
+.modal-body{padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:10px}
+
+/* Checkbox group */
+.checkbox-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:160px;overflow-y:auto;border:1px solid #eee;border-radius:6px;padding:10px}
+.checkbox-item{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.checkbox-item input{width:15px;height:15px;cursor:pointer}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:18px 22px}
+.stat-card .num{font-size:28px;font-weight:700;color:#1a237e}
+.stat-card .lbl{font-size:13px;color:#777;margin-top:4px}
+
+/* Toast */
+#toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:500;color:#fff;z-index:9000;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none}
+#toast.show{opacity:1;transform:translateY(0)}
+#toast.success{background:#2e7d32}
+#toast.error{background:#c62828}
+
+/* Settings form */
+.settings-section{margin-bottom:28px}
+.settings-section h3{font-size:14px;font-weight:600;color:#555;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #f0f0f0}
+</style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div id="login-overlay">
+  <div class="login-card">
+    <h1>🔒 管理员登录</h1>
+    <p>视频会议管理后台</p>
+    <input type="password" id="login-pw" placeholder="请输入管理员密码" />
+    <button onclick="doLogin()">登 录</button>
+    <div class="login-error" id="login-err"></div>
+  </div>
+</div>
+
+<!-- Main app (hidden until logged in) -->
+<div id="app" style="display:none">
+  <header>
+    <h1>🎥 视频会议管理后台</h1>
+    <span class="user-info">管理员</span>
+    <button onclick="showChangePassword()">修改密码</button>
+    <button onclick="logout()">退出登录</button>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="lines">📡 线路管理</div>
+    <div class="tab" data-tab="invites">🔑 邀请码</div>
+    <div class="tab" data-tab="settings">⚙️ 系统设置</div>
+  </div>
+
+  <main>
+    <!-- ───── Lines Panel ───── -->
+    <div class="panel active" id="panel-lines">
+      <div class="stats-row" id="lines-stats"></div>
+      <div class="card">
+        <div class="card-header">
+          <h2>线路列表</h2>
+          <button class="btn btn-primary" onclick="showAddLine()">+ 添加线路</button>
+        </div>
+        <div class="card-body">
+          <div class="tbl-wrap">
+            <table id="lines-table">
+              <thead><tr><th>ID</th><th>名称</th><th>地址 (URL)</th><th>操作</th></tr></thead>
+              <tbody id="lines-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───── Invites Panel ───── -->
+    <div class="panel" id="panel-invites">
+      <div class="stats-row" id="invites-stats"></div>
+      <div class="card">
+        <div class="card-header">
+          <h2>邀请码列表</h2>
+          <button class="btn btn-primary" onclick="showAddInvite()">+ 创建邀请码</button>
+        </div>
+        <div class="card-body">
+          <div class="tbl-wrap">
+            <table id="invites-table">
+              <thead>
+                <tr>
+                  <th>邀请码</th>
+                  <th>状态</th>
+                  <th>生效时间</th>
+                  <th>过期时间</th>
+                  <th>可用线路</th>
+                  <th>已使用 / 上限</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="invites-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───── Settings Panel ───── -->
+    <div class="panel" id="panel-settings">
+      <div class="card">
+        <div class="card-header"><h2>系统设置</h2></div>
+        <div class="card-body">
+          <div class="settings-section">
+            <h3>线路轮询</h3>
+            <div class="toggle-wrap">
+              <label class="toggle">
+                <input type="checkbox" id="auto-polling-toggle" onchange="saveAutoPolling()"/>
+                <span class="slider"></span>
+              </label>
+              <span id="polling-label" style="font-size:14px">自动轮询已关闭</span>
+            </div>
+            <p style="font-size:12px;color:#888;margin-top:8px">
+              开启后，用户使用邀请码加入时将自动轮询可用线路（Round-Robin），无需手动指定。
+            </p>
+          </div>
+
+          <div class="settings-section">
+            <h3>手动指定默认线路</h3>
+            <p style="font-size:13px;color:#666;margin-bottom:14px">
+              未开启自动轮询时，邀请码未限定线路的用户将使用此地址。
+            </p>
+            <div class="form-row">
+              <div class="form-group">
+                <label>从线路列表中选择</label>
+                <select id="settings-line-select" onchange="onLineSelectChange()">
+                  <option value="">-- 选择线路 --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>或直接填写地址</label>
+                <input type="url" id="settings-url" placeholder="https://jitsi.example.com"/>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()">保存设置</button>
+          </div>
+
+          <div class="settings-section">
+            <h3>修改管理员密码</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>新密码（至少 6 位）</label>
+                <input type="password" id="new-pw" placeholder="新密码"/>
+              </div>
+              <div class="form-group">
+                <label>确认新密码</label>
+                <input type="password" id="confirm-pw" placeholder="再次输入"/>
+              </div>
+            </div>
+            <button class="btn btn-secondary" onclick="changePassword()">修改密码</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ─── Modal: Add/Edit Line ─── -->
+<div class="modal-overlay" id="modal-line" style="display:none" onclick="closeModalOnBg(event,'modal-line')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-line-title">添加线路</h3>
+      <button class="modal-close" onclick="closeModal('modal-line')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="line-edit-id"/>
+      <div class="form-group">
+        <label>线路名称 *</label>
+        <input type="text" id="line-label" placeholder="如：线路1 / 香港节点"/>
+      </div>
+      <div class="form-group">
+        <label>服务器地址 (URL) *</label>
+        <input type="url" id="line-url" placeholder="https://meet.example.com"/>
+        <p class="form-hint">Jitsi 服务器的完整地址，结尾不加斜线</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-line')">取消</button>
+      <button class="btn btn-primary" onclick="saveLine()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Modal: Add Invite ─── -->
+<div class="modal-overlay" id="modal-invite" style="display:none" onclick="closeModalOnBg(event,'modal-invite')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>创建邀请码</h3>
+      <button class="modal-close" onclick="closeModal('modal-invite')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>邀请码（留空则自动生成）</label>
+        <input type="text" id="inv-code" placeholder="如：ABC123（自动转大写）" style="text-transform:uppercase"/>
+        <p class="form-hint">留空将自动生成 8 位随机码</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>生效时间（可选）</label>
+          <input type="datetime-local" id="inv-from"/>
+        </div>
+        <div class="form-group">
+          <label>过期时间（可选）</label>
+          <input type="datetime-local" id="inv-until"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>最大使用次数（留空=不限）</label>
+        <input type="number" id="inv-max-uses" min="1" placeholder="如：100"/>
+      </div>
+      <div class="form-group">
+        <label>可用线路（不选=使用全局设置）</label>
+        <div class="checkbox-grid" id="inv-lines-grid">
+          <span style="color:#999;font-size:13px">加载中…</span>
+        </div>
+        <p class="form-hint">选中的线路将参与轮询分配；不选则按全局自动轮询设置决定</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-invite')">取消</button>
+      <button class="btn btn-primary" onclick="saveInvite()">创建</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
