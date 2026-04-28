@@ -32,12 +32,17 @@ mongoose.connect(MONGO_URI).then(() => {
 });
 
 // ─── Redis 连接 ──────────────────────────────────────────────────────────────
-const redis = new Redis({
-    host:     REDIS_HOST,
-    port:     Number(REDIS_PORT),
-    password: REDIS_PASS || undefined,
-    lazyConnect: true,
-});
+// 优先使用 REDIS_URL（Railway 自动提供），否则用独立变量
+const REDIS_URL = process.env.REDIS_URL || process.env.REDIS_PUBLIC_URL || '';
+
+const redis = REDIS_URL
+    ? new Redis(REDIS_URL, { lazyConnect: true })
+    : new Redis({
+        host:     REDIS_HOST,
+        port:     Number(REDIS_PORT),
+        password: REDIS_PASS || undefined,
+        lazyConnect: true,
+    });
 
 redis.connect().then(() => {
     console.log('✅ Redis connected');
